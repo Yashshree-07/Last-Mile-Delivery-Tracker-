@@ -1,8 +1,8 @@
-# 🚚 LastMile Delivery Tracker
+LastMile Delivery Tracker
 
 A logistics management platform that manages the complete journey of a delivery — from **order creation → price calculation → agent assignment → pickup → transit → delivery/failure → rescheduling**.
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 lastmile/
@@ -24,13 +24,13 @@ lastmile/
         └── utils/         # API client
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
-### Prerequisites
+Prerequisites
 - Node.js 18+
 - PostgreSQL 14+
 
-### Setup
+## Setup
 
 ```bash
 # 1. Install dependencies
@@ -52,7 +52,7 @@ npm run dev
 Server runs on `http://localhost:5000`
 Client runs on `http://localhost:5173`
 
-### Test Credentials
+## Test Credentials
 
 | Role | Email | Password |
 |------|-------|----------|
@@ -61,7 +61,7 @@ Client runs on `http://localhost:5173`
 | Agent 1 | agent1@lastmile.com | agent123 |
 | Agent 2 | agent2@lastmile.com | agent123 |
 
-## 📊 Database Schema
+## Database Schema
 
 ```
 User (Customer/Agent/Admin)
@@ -74,7 +74,7 @@ User (Customer/Agent/Admin)
   └── WeightSlab
 ```
 
-## 💰 Pricing Engine
+## Pricing Engine
 
 ### Flow
 ```
@@ -107,7 +107,7 @@ Base: 12 × 80 = ₹960
 Total: ₹960
 ```
 
-## 🤖 Agent Assignment
+## Agent Assignment
 
 ### Auto-Assignment
 ```
@@ -129,7 +129,7 @@ Assign & Notify
 ### Manual Assignment
 Admin can select and assign any available agent.
 
-## 📦 Delivery Lifecycle
+## Delivery Lifecycle
 
 ```
 CREATED → ASSIGNED → PICKED_UP → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED
@@ -145,7 +145,7 @@ CREATED → ASSIGNED → PICKED_UP → IN_TRANSIT → OUT_FOR_DELIVERY → DELIV
 - FAILED orders can only be RESCHEDULED
 - RESCHEDULED orders must be RE-ASSIGNED
 
-## 📧 Notifications
+## Notifications
 
 Email notifications sent on:
 - Order Created → Customer
@@ -156,7 +156,7 @@ Email notifications sent on:
 
 Configure SMTP in `.env` for production emails.
 
-## 🔐 Security
+## Security
 
 - JWT authentication with role-based access
 - Three roles: CUSTOMER, AGENT, ADMIN
@@ -164,7 +164,7 @@ Configure SMTP in `.env` for production emails.
 - Input validation on all endpoints
 - CORS configured for development
 
-## 📝 API Documentation
+## API Documentation
 
 Swagger UI available at: `http://localhost:5000/api-docs`
 
@@ -185,7 +185,7 @@ Swagger UI available at: `http://localhost:5000/api-docs`
 | GET | /api/admin/audit/dashboard | Admin | Dashboard stats |
 | GET | /api/admin/audit/log | Admin | Audit trail |
 
-## 🧪 Testing
+## Testing
 
 ```bash
 cd server
@@ -198,7 +198,7 @@ npm test
 - Authentication utilities (7 tests)
 - Edge cases and validation
 
-## 🌐 Environment Variables
+## Environment Variables
 
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/lastmile_db"
@@ -215,7 +215,7 @@ SMTP_PASS="your-app-password"
 EMAIL_FROM="LastMile <noreply@lastmile.com>"
 ```
 
-## 📋 Features Checklist
+## Features Checklist
 
 - [x] JWT authentication (Customer/Agent/Admin)
 - [x] Configurable rate cards (B2B/B2C, Intra/Inter)
@@ -238,7 +238,7 @@ EMAIL_FROM="LastMile <noreply@lastmile.com>"
 - [x] Responsive React UI
 - [x] Role-based access control
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Backend:** Node.js, Express, TypeScript, Prisma
 - **Database:** PostgreSQL
