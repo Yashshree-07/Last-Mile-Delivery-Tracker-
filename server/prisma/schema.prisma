@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users ───────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  AGENT
+  ADMIN
+}
+
+enum AgentStatus {
+  AVAILABLE
+  BUSY
+  OFFLINE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  role      UserRole
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Agent-specific fields
+  agentStatus   AgentStatus? @default(OFFLINE)
+  currentLat    Float?
+  currentLng    Float?
+  currentAreaId String?
+  currentArea   Area?   @relation(fields: [currentAreaId], references: [id])
+
+  // Relations
+  customerOrders    Order[]    @relation("CustomerOrders")
+  assignedOrders    Order[]    @relation("AssignedOrders")
+  trackingEvents    TrackingEvent[]
+  deliveryAttempts  DeliveryAttempt[]
+
+  @@index([role])
+  @@index([agentStatus])
+}
+
+// ─── Zones & Areas ───────────────────────────────────────
+
+model Zone {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  areas         Area[]
+  pickupOrders  Order[] @relation("PickupZone")
+  dropOrders    Order[] @relation("DropZone")
+  rateCards     RateCard[]
+}
+
+model Area {
+  id       String @id @default(uuid())
+  name     String
+  zoneId   String
+  zone     Zone   @relation(fields: [zoneId], references: [id])
+  isActive Boolean @default(true)
+
+  agents         User[]
+  pickupOrders   Order[] @relation("PickupArea")
+  dropOrders     Order[] @relation("DropArea")
+  deliveryAttempts DeliveryAttempt[]
+
+  @@unique([name, zoneId])
+  @@index([zoneId])
+}
+
+// ─── Rate Cards ──────────────────────────────────────────
+
+enum OrderType {
+  B2B
+  B2C
+}
+
+enum RouteType {
+  INTRA_ZONE
+  INTER_ZONE
+}
+
+model RateCard {
+  id             String   @id @default(uuid())
+  name           String
+  orderType      OrderType
+  routeType      RouteType
+  ratePerKg      Float
+  minCharge      Float    @default(0)
+  codSurcharge   Float    @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  zoneId String?
+  zone   Zone?   @relation(fields: [zoneId], references: [id])
+
+  orders Order[]
+
+  @@unique([orderType, routeType, zoneId])
+  @@index([orderType, routeType])
+}
+
+model WeightSlab {
+  id         String @id @default(uuid())
+  minWeight  Float
+  maxWeight  Float?
+  ratePerKg  Float
+  isActive   Boolean @default(true)
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([minWeight])
+}
+
+// ─── Orders ──────────────────────────────────────────────
+
+enum OrderStatus {
+  CREATED
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RESCHEDULED
+}
+
+enum PaymentType {
+  PREPAID
+  COD
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique
+  status          OrderStatus @default(CREATED)
+  orderType       OrderType
+  paymentType     PaymentType
+
+  // Package details
+  length          Float
+  breadth         Float
+  height          Float
+  actualWeight    Float
+  volumetricWeight Float
+  billableWeight  Float
+
+  // Pricing
+  baseCharge      Float
+  codSurcharge    Float    @default(0)
+  totalCharge     Float
+  rateCardId      String?
+  rateCard        RateCard? @relation(fields: [rateCardId], references: [id])
+
+  // Addresses (stored as text for simplicity)
+  pickupAddress   String
+  pickupAreaId    String
+  pickupArea      Area     @relation("PickupArea", fields: [pickupAreaId], references: [id])
+  pickupZoneId    String
+  pickupZone      Zone     @relation("PickupZone", fields: [pickupZoneId], references: [id])
+
+  dropAddress     String
+  dropAreaId      String
+  dropArea        Area     @relation("DropArea", fields: [dropAreaId], references: [id])
+  dropZoneId      String
+  dropZone        Zone     @relation("DropZone", fields: [dropZoneId], references: [id])
+
+  routeType       RouteType
+
+  // Scheduled delivery
+  scheduledDate   DateTime?
+  deliveredAt     DateTime?
+
+  // Relations
+  customerId      String
+  customer        User     @relation("CustomerOrders", fields: [customerId], references: [id])
+  agentId         String?
+  agent           User?    @relation("AssignedOrders", fields: [agentId], references: [id])
+
+  trackingEvents  TrackingEvent[]
+  deliveryAttempts DeliveryAttempt[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+  @@index([customerId])
+  @@index([agentId])
+  @@index([pickupZoneId, dropZoneId])
+}
+
+// ─── Tracking Events (Immutable) ─────────────────────────
+
+enum TrackingActor {
+  CUSTOMER
+  AGENT
+  SYSTEM
+  ADMIN
+}
+
+model TrackingEvent {
+  id             String        @id @default(uuid())
+  orderId        String
+  order          Order         @relation(fields: [orderId], references: [id])
+
+  previousStatus OrderStatus?
+  newStatus      OrderStatus
+
+  actorId        String?
+  actor          User?         @relation(fields: [actorId], references: [id])
+  actorRole      TrackingActor
+
+  notes          String?
+  metadata       Json?
+
+  createdAt      DateTime      @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+// ─── Delivery Attempts ───────────────────────────────────
+
+enum FailureReason {
+  CUSTOMER_UNAVAILABLE
+  WRONG_ADDRESS
+  PACKAGE_DAMAGED
+  CUSTOMER_REFUSED
+  INACCESSIBLE_AREA
+  OTHER
+}
+
+model DeliveryAttempt {
+  id          String        @id @default(uuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id])
+
+  agentId     String
+  agent       User          @relation(fields: [agentId], references: [id])
+
+  status      OrderStatus
+  failureReason FailureReason?
+  notes       String?
+
+  attemptNumber Int         @default(1)
+  attemptedAt   DateTime    @default(now())
+
+  areaId      String?
+  area        Area?         @relation(fields: [areaId], references: [id])
+
+  @@index([orderId])
+  @@index([agentId])
+}
